@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AuthRepository {
     val account: StateFlow<AccountSession?>
-    val serverUrl: StateFlow<String?>
+    val serverUrl: StateFlow<String>
 
     suspend fun setServerUrl(url: String): AppResult<String>
     suspend fun clearServerUrl()

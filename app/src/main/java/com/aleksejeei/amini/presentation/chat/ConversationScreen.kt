@@ -11,13 +11,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -29,11 +34,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +51,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -333,7 +342,14 @@ fun ConversationScreen(
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
+        val layoutDirection = LocalLayoutDirection.current
+        Column(
+            modifier = Modifier.fillMaxSize().padding(
+                start = padding.calculateStartPadding(layoutDirection),
+                top = padding.calculateTopPadding(),
+                end = padding.calculateEndPadding(layoutDirection),
+            ),
+        ) {
             state.error?.let { ErrorBanner(it, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) }
             if (state.canLoadOlder) {
                 TextButton(
@@ -359,7 +375,7 @@ fun ConversationScreen(
                 LazyColumn(
                     reverseLayout = true,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp),
                 ) {
                     items(state.messages.asReversed(), key = { "${it.senderDeviceId.orEmpty()}:${it.clientMsgId}" }) { message ->
                         MessageBubble(
@@ -370,33 +386,96 @@ fun ConversationScreen(
                     }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                IconButton(
-                    onClick = { attachmentLauncher.launch(arrayOf("*/*")) },
-                    enabled = !state.sendingFile && !state.sending,
-                ) {
-                    Icon(Icons.Default.AttachFile, contentDescription = "Прикрепить файл")
-                }
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = { Text("Сообщение") },
-                    maxLines = 4,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = {
-                        viewModel.send(input)
-                        input = ""
-                    },
-                    enabled = input.isNotBlank() && !state.sending && !state.sendingFile,
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Отправить")
-                }
-            }
+            MessageInputBar(
+                input = input,
+                sending = state.sending,
+                sendingFile = state.sendingFile,
+                onInputChange = { input = it },
+                onAttach = { attachmentLauncher.launch(arrayOf("*/*")) },
+                onSend = {
+                    viewModel.send(input)
+                    input = ""
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MessageInputBar(
+    input: String,
+    sending: Boolean,
+    sendingFile: Boolean,
+    onInputChange: (String) -> Unit,
+    onAttach: () -> Unit,
+    onSend: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val bottomInset = with(density) {
+        maxOf(
+            WindowInsets.ime.getBottom(this),
+            WindowInsets.navigationBars.getBottom(this),
+        ).toDp()
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .padding(top = 8.dp, bottom = 8.dp + bottomInset),
+        ) {
+            TextField(
+                value = input,
+                onValueChange = onInputChange,
+                placeholder = { Text("Сообщение") },
+                maxLines = 4,
+                shape = RoundedCornerShape(24.dp),
+                leadingIcon = {
+                    IconButton(
+                        onClick = onAttach,
+                        enabled = !sendingFile && !sending,
+                    ) {
+                        Icon(Icons.Default.AttachFile, contentDescription = "Прикрепить файл")
+                    }
+                },
+                trailingIcon = {
+                    val sendEnabled = input.isNotBlank() && !sending && !sendingFile
+                    IconButton(
+                        onClick = onSend,
+                        enabled = sendEnabled,
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Отправить",
+                            tint = if (sendEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            },
+                        )
+                    }
+                },
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    cursorColor = MaterialTheme.colorScheme.primary,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

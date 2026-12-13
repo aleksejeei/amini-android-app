@@ -2,7 +2,6 @@ package com.aleksejeei.amini.core.network
 
 import com.aleksejeei.amini.core.security.ServerConfigStore
 import com.aleksejeei.amini.core.security.SessionPersistence
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
 import okhttp3.Cookie
@@ -19,7 +18,6 @@ class DynamicBaseUrlInterceptor(
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val configured = serverConfigStore.serverUrl.value
-            ?: throw IOException("Сервер не настроен")
         val base = configured.toHttpUrl()
         val original = chain.request()
         val rewrittenUrl = original.url.newBuilder()

@@ -207,7 +207,7 @@ class HomeViewModelTest {
 
     private class FakeAuthRepository : AuthRepository {
         override val account: StateFlow<AccountSession?> = MutableStateFlow(null)
-        override val serverUrl: StateFlow<String?> = MutableStateFlow(null)
+        override val serverUrl: StateFlow<String> = MutableStateFlow("https://api.cdnfolder.ru")
 
         override suspend fun setServerUrl(url: String): AppResult<String> = unsupported()
 

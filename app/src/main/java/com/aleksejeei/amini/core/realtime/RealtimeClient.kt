@@ -188,7 +188,7 @@ class RealtimeClient(
         while (coroutineContext.isActive && !manuallyStopped) {
             val token = sessionManager.validAccessToken()
             val serverUrl = serverConfigStore.serverUrl.value
-            if (token == null || serverUrl == null) break
+            if (token == null) break
             mutableState.value = if (reconnectBackoffIsFresh()) {
                 RealtimeConnectionState.CONNECTING
             } else {

@@ -15,7 +15,6 @@ import com.aleksejeei.amini.presentation.chat.ConversationScreen
 import com.aleksejeei.amini.presentation.groups.CreateGroupScreen
 import com.aleksejeei.amini.presentation.groups.GroupDetailsScreen
 import com.aleksejeei.amini.presentation.home.HomeScreen
-import com.aleksejeei.amini.presentation.server.ServerSetupScreen
 import com.aleksejeei.amini.presentation.settings.SecurityRecoveryScreen
 import com.aleksejeei.amini.presentation.settings.SettingsScreen
 
@@ -48,7 +47,6 @@ fun AminiRoot(container: AppContainer) {
     val currentAccount = account
 
     when {
-        currentServer == null -> ServerSetupScreen(container)
         currentAccount == null -> AuthScreen(container, currentServer)
         else -> {
             val navController = rememberNavController()

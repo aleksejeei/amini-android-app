@@ -33,7 +33,7 @@ class AuthRepositoryImpl(
     private val deviceKeyManager: DeviceKeyManager,
 ) : AuthRepository {
     override val account: StateFlow<AccountSession?> = sessionManager.accountState
-    override val serverUrl: StateFlow<String?> = serverConfigStore.serverUrl
+    override val serverUrl: StateFlow<String> = serverConfigStore.serverUrl
 
     override suspend fun setServerUrl(url: String): AppResult<String> = withContext(Dispatchers.IO) {
         when (val normalized = serverConfigStore.normalize(url)) {
@@ -72,7 +72,6 @@ class AuthRepositoryImpl(
     override suspend fun login(username: String, password: String, deviceName: String): AppResult<AccountSession> =
         withContext(Dispatchers.IO) {
             val server = serverConfigStore.serverUrl.value
-                ?: return@withContext AppResult.Failure(DomainError.Validation("Сначала настройте сервер"))
             val normalizedUsername = username.trim()
             val normalizedDeviceName = deviceName.trim().ifBlank { defaultDeviceName() }
             if (normalizedUsername.isEmpty()) return@withContext AppResult.Failure(DomainError.Validation("Укажите имя пользователя"))

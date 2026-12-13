@@ -57,7 +57,6 @@ import com.aleksejeei.amini.domain.error.AppResult
 import com.aleksejeei.amini.domain.model.AccountSession
 import com.aleksejeei.amini.domain.model.Device
 import com.aleksejeei.amini.domain.usecase.ChangePasswordUseCase
-import com.aleksejeei.amini.domain.usecase.ClearServerUseCase
 import com.aleksejeei.amini.domain.usecase.DeleteAccountUseCase
 import com.aleksejeei.amini.domain.usecase.ExportAccountUseCase
 import com.aleksejeei.amini.domain.usecase.ListDevicesUseCase
@@ -101,7 +100,6 @@ class SettingsViewModel(
     private val exportAccountUseCase: ExportAccountUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
     private val logoutUseCase: LogoutUseCase,
-    private val clearServerUseCase: ClearServerUseCase,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SettingsUiState())
     val state = mutableState.asStateFlow()
@@ -235,15 +233,6 @@ class SettingsViewModel(
         }
     }
 
-    fun changeServer() {
-        if (mutableState.value.logoutInProgress) return
-        mutableState.update { it.copy(logoutInProgress = true, error = null) }
-        viewModelScope.launch {
-            logoutUseCase()
-            clearServerUseCase()
-        }
-    }
-
     fun logout() {
         if (mutableState.value.logoutInProgress) return
         mutableState.update { it.copy(logoutInProgress = true, error = null) }
@@ -279,7 +268,6 @@ fun SettingsScreen(
                     exportAccountUseCase = container.exportAccountUseCase,
                     deleteAccountUseCase = container.deleteAccountUseCase,
                     logoutUseCase = container.logoutUseCase,
-                    clearServerUseCase = container.clearServerUseCase,
                 )
             }
         },
@@ -595,11 +583,11 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showServerChangeConfirmation = false },
             title = { Text("Сменить сервер?") },
-            text = { Text("Текущая сессия будет завершена. Локальные ключи и кэш останутся изолированными для этого сервера и аккаунта.") },
+            text = { Text("Текущая сессия будет завершена. После выхода адрес сервера можно будет изменить на экране входа. Локальные ключи и кэш останутся изолированными для этого сервера и аккаунта.") },
             confirmButton = {
                 TextButton(onClick = {
                     showServerChangeConfirmation = false
-                    viewModel.changeServer()
+                    viewModel.logout()
                 }) {
                     Text("Сменить")
                 }

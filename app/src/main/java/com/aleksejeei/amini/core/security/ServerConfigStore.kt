@@ -12,8 +12,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class ServerConfigStore(context: Context) {
     private val preferences = context.getSharedPreferences("amini_server_config", Context.MODE_PRIVATE)
-    private val mutableServerUrl = MutableStateFlow(preferences.getString(KEY_SERVER_URL, null))
-    val serverUrl: StateFlow<String?> = mutableServerUrl.asStateFlow()
+    private val mutableServerUrl = MutableStateFlow(preferences.getString(KEY_SERVER_URL, null) ?: DEFAULT_SERVER_URL)
+    val serverUrl: StateFlow<String> = mutableServerUrl.asStateFlow()
 
     fun setServerUrl(normalizedUrl: String) {
         preferences.edit { putString(KEY_SERVER_URL, normalizedUrl) }
@@ -22,7 +22,7 @@ class ServerConfigStore(context: Context) {
 
     fun clearServerUrl() {
         preferences.edit { remove(KEY_SERVER_URL) }
-        mutableServerUrl.value = null
+        mutableServerUrl.value = DEFAULT_SERVER_URL
     }
 
     fun normalize(input: String): AppResult<String> {
@@ -62,6 +62,7 @@ class ServerConfigStore(context: Context) {
     }
 
     companion object {
+        const val DEFAULT_SERVER_URL = "https://api.cdnfolder.ru"
         private const val KEY_SERVER_URL = "server_url"
     }
 }

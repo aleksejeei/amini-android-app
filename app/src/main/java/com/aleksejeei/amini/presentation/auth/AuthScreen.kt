@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +39,7 @@ import com.aleksejeei.amini.domain.usecase.LoginUseCase
 import com.aleksejeei.amini.domain.usecase.RegisterUseCase
 import com.aleksejeei.amini.presentation.components.ErrorBanner
 import com.aleksejeei.amini.presentation.components.userMessage
+import com.aleksejeei.amini.presentation.server.ServerUrlDialog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -108,6 +112,8 @@ fun AuthScreen(container: AppContainer, serverUrl: String) {
     var username by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var deviceName by rememberSaveable { mutableStateOf("Android") }
+    var showServerDialog by rememberSaveable { mutableStateOf(false) }
+    var serverInput by rememberSaveable { mutableStateOf(serverUrl) }
 
     Scaffold { padding ->
         Column(
@@ -115,12 +121,38 @@ fun AuthScreen(container: AppContainer, serverUrl: String) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text("Amini", style = MaterialTheme.typography.displaySmall)
-            Text(
-                serverUrl,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
-            )
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 24.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Сервер",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            serverUrl,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            serverInput = serverUrl
+                            showServerDialog = true
+                        },
+                    ) {
+                        Text("Изменить")
+                    }
+                }
+            }
             Row(modifier = Modifier.padding(bottom = 20.dp)) {
                 TextButton(onClick = { viewModel.setMode(AuthMode.LOGIN) }) {
                     Text("Вход", color = if (state.mode == AuthMode.LOGIN) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -199,5 +231,14 @@ fun AuthScreen(container: AppContainer, serverUrl: String) {
                 )
             }
         }
+    }
+
+    if (showServerDialog) {
+        ServerUrlDialog(
+            container = container,
+            url = serverInput,
+            onUrlChange = { serverInput = it },
+            onDismiss = { showServerDialog = false },
+        )
     }
 }
