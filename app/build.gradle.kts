@@ -1,9 +1,49 @@
+import java.io.File
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+fun loadDotEnv(file: File): Map<String, String> {
+    if (!file.isFile) return emptyMap()
+    return file.readLines().mapNotNull { line ->
+        val normalized = line.trim().removePrefix("export ").trim()
+        if (normalized.isEmpty() || normalized.startsWith("#")) return@mapNotNull null
+        val separator = normalized.indexOf('=')
+        if (separator <= 0) return@mapNotNull null
+        val key = normalized.substring(0, separator).trim()
+        val value = normalized.substring(separator + 1).trim()
+            .removeSurrounding("\"")
+            .removeSurrounding("'")
+        key to value
+    }.toMap()
+}
+
+val dotEnv = loadDotEnv(rootProject.file(".env"))
+
+fun signingValue(name: String): String? = dotEnv[name] ?: System.getenv(name)
+
+fun resolveReleaseStoreFile(): File? {
+    val configuredFile = rootProject.file(signingValue("AMINI_RELEASE_KEYSTORE_FILE") ?: "keystore/amini-release.p12")
+    if (configuredFile.isFile) return configuredFile
+    val encoded = signingValue("AMINI_RELEASE_KEYSTORE_BASE64") ?: return null
+    val bytes = Base64.getDecoder().decode(encoded.filterNot { it.isWhitespace() })
+    val generatedFile = rootProject.file("build/generated/amini-release-signing/amini-release.p12")
+    if (!generatedFile.isFile || !generatedFile.readBytes().contentEquals(bytes)) {
+        generatedFile.parentFile.mkdirs()
+        generatedFile.writeBytes(bytes)
+    }
+    return generatedFile
+}
+
+val releaseStoreFile = resolveReleaseStoreFile()
+val releaseStorePassword = signingValue("AMINI_RELEASE_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("AMINI_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = signingValue("AMINI_RELEASE_KEY_PASSWORD")
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -21,9 +61,18 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = releaseStoreFile
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
     }
 
     buildTypes {
@@ -32,6 +81,7 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

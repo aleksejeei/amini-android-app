@@ -13,3 +13,12 @@
 .externalNativeBuild
 .cxx
 local.properties
+.env
+.env.*
+!.env.example
+/keystore/
+*.jks
+*.keystore
+*.p12
+/.kotlin/
+/app/release/
