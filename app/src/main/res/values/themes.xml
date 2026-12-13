@@ -1,7 +1,8 @@
 <resources>
-    <style name="Theme.Amini" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">@android:color/white</item>
-        <item name="android:windowLightStatusBar">true</item>
+    <style name="Theme.Amini" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/amini_background</item>
+        <item name="android:statusBarColor">@color/amini_background</item>
+        <item name="android:navigationBarColor">@color/amini_background</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

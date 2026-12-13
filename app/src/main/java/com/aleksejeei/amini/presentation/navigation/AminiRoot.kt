@@ -18,11 +18,9 @@ import com.aleksejeei.amini.presentation.home.HomeScreen
 import com.aleksejeei.amini.presentation.server.ServerSetupScreen
 import com.aleksejeei.amini.presentation.settings.SecurityRecoveryScreen
 import com.aleksejeei.amini.presentation.settings.SettingsScreen
-import com.aleksejeei.amini.presentation.users.UserSearchScreen
 
 private object Routes {
     const val HOME = "home"
-    const val USER_SEARCH = "user-search"
     const val CREATE_GROUP = "create-group"
     const val SETTINGS = "settings"
     const val SECURITY = "security"
@@ -58,22 +56,15 @@ fun AminiRoot(container: AppContainer) {
                 composable(Routes.HOME) {
                     HomeScreen(
                         container = container,
+                        currentUserId = currentAccount.userId,
                         onOpenChat = { chatId, recipientId, title, isGroup ->
                             navController.navigate(Routes.conversation(chatId, recipientId, title, isGroup))
                         },
-                        onOpenUserSearch = { navController.navigate(Routes.USER_SEARCH) },
                         onCreateGroup = { navController.navigate(Routes.CREATE_GROUP) },
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                    )
-                }
-                composable(Routes.USER_SEARCH) {
-                    UserSearchScreen(
-                        container = container,
-                        currentUserId = currentAccount.userId,
-                        onBack = { navController.popBackStack() },
-                        onOpenUser = { user ->
-                            val chatId = container.computeDirectChatIdUseCase(currentAccount.userId, user.id)
-                            navController.navigate(Routes.conversation(chatId, user.id, user.username, isGroup = false))
+                        onOpenSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
                         },
                     )
                 }
@@ -94,6 +85,7 @@ fun AminiRoot(container: AppContainer) {
                         container = container,
                         account = currentAccount,
                         onBack = { navController.popBackStack() },
+                        onOpenChats = { navController.popBackStack(Routes.HOME, inclusive = false) },
                         onOpenSecurity = { navController.navigate(Routes.SECURITY) },
                     )
                 }

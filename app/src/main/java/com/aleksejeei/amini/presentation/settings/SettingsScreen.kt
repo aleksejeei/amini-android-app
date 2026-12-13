@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Devices
@@ -31,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +66,8 @@ import com.aleksejeei.amini.domain.usecase.RenameDeviceUseCase
 import com.aleksejeei.amini.domain.usecase.RevokeDeviceUseCase
 import com.aleksejeei.amini.presentation.components.ErrorBanner
 import com.aleksejeei.amini.presentation.components.LoadingBlock
+import com.aleksejeei.amini.presentation.components.MainBottomNavigation
+import com.aleksejeei.amini.presentation.components.MainTab
 import com.aleksejeei.amini.presentation.components.userMessage
 import java.time.Instant
 import java.time.ZoneId
@@ -263,6 +265,7 @@ fun SettingsScreen(
     container: AppContainer,
     account: AccountSession,
     onBack: () -> Unit,
+    onOpenChats: () -> Unit,
     onOpenSecurity: () -> Unit,
 ) {
     val viewModel: SettingsViewModel = viewModel(
@@ -326,11 +329,14 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Настройки") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+        bottomBar = {
+            MainBottomNavigation(
+                selectedTab = MainTab.SETTINGS,
+                onChatsClick = onOpenChats,
+                onSettingsClick = {},
             )
         },
     ) { padding ->
