@@ -1,22 +1,30 @@
 package com.aleksejeei.amini.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aleksejeei.amini.domain.error.DomainError
+import com.aleksejeei.amini.domain.model.ChatType
 import com.aleksejeei.amini.domain.model.RealtimeConnectionState
 import java.time.Instant
 import java.time.ZoneId
@@ -91,6 +99,55 @@ fun ConnectionChip(state: RealtimeConnectionState) {
             Text(text = text, style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+private val avatarPalette = listOf(
+    Color(0xFF5268A8),
+    Color(0xFF00796B),
+    Color(0xFF7657A8),
+    Color(0xFF9C527D),
+    Color(0xFF536F45),
+    Color(0xFF8A6543),
+    Color(0xFF466E9F),
+    Color(0xFF984F4F),
+)
+
+@Composable
+fun ChatAvatar(title: String, type: ChatType, modifier: Modifier = Modifier) {
+    val colorKey = "${type.wireValue}:$title"
+    val colorIndex = (colorKey.fold(0) { value, char ->
+        ((value * 31) + char.code) and Int.MAX_VALUE
+    }) % avatarPalette.size
+    Surface(
+        modifier = modifier.size(48.dp),
+        shape = CircleShape,
+        color = avatarPalette[colorIndex],
+        contentColor = Color.White,
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (type == ChatType.GROUP) {
+                Icon(
+                    Icons.Default.Group,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            } else {
+                Text(
+                    text = avatarInitials(title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun avatarInitials(title: String): String {
+    val words = title.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.isEmpty()) return "?"
+    if (words.size == 1) return words[0].take(2).uppercase()
+    return "${words[0].first()}${words[1].first()}".uppercase()
 }
 
 fun formatMessageTime(epochMillis: Long): String {

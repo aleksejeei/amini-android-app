@@ -47,6 +47,7 @@ import com.aleksejeei.amini.domain.usecase.EnsureDeviceKeyUseCase
 import com.aleksejeei.amini.domain.usecase.ObserveChatsUseCase
 import com.aleksejeei.amini.domain.usecase.ObserveRealtimeStateUseCase
 import com.aleksejeei.amini.domain.usecase.RefreshChatsUseCase
+import com.aleksejeei.amini.presentation.components.ChatAvatar
 import com.aleksejeei.amini.presentation.components.ConnectionChip
 import com.aleksejeei.amini.presentation.components.EmptyBlock
 import com.aleksejeei.amini.presentation.components.ErrorBanner
@@ -191,6 +192,9 @@ fun HomeScreen(
 @Composable
 private fun ChatRow(item: ChatListItem, onClick: () -> Unit) {
     ListItem(
+        leadingContent = {
+            ChatAvatar(title = item.displayTitle, type = item.chat.type)
+        },
         headlineContent = {
             Text(item.displayTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
